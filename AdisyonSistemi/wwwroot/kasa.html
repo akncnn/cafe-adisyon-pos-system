@@ -1,0 +1,822 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <title>Kasa Ana Ekran - Adisyon Pro</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-900 text-white h-screen flex overflow-hidden font-sans">
+
+    <div class="w-1/4 bg-gray-800 p-6 flex flex-col items-center border-r border-gray-700 relative shadow-xl z-10">
+
+        <h2 class="text-xl font-bold mb-4 text-yellow-500 tracking-wider flex items-center gap-2">
+            <i class="fa-solid fa-qrcode"></i> Bağlantı
+        </h2>
+
+        <div class="flex bg-gray-900 p-1 rounded-lg mb-4 w-full border border-gray-600">
+            <button onclick="setQrMode('waiter')" id="btn-qr-waiter" class="flex-1 py-1 text-xs font-bold rounded transition-colors bg-yellow-500 text-black">
+                GARSON
+            </button>
+            <button onclick="setQrMode('kitchen')" id="btn-qr-kitchen" class="flex-1 py-1 text-xs font-bold rounded transition-colors text-gray-400 hover:text-white">
+                MUTFAK
+            </button>
+        </div>
+
+        <div id="qrcode" class="bg-white p-3 rounded-lg shadow-lg mb-2"></div>
+
+        <a id="direct-link" href="#" target="_blank" class="text-xs text-blue-400 hover:text-blue-300 underline mb-2">Tarayıcıda Aç</a>
+
+        <p class="text-xs text-gray-500 mb-1">Sunucu Adresi:</p>
+        <code id="server-ip" class="bg-gray-700 px-3 py-1 rounded text-green-400 font-mono text-sm shadow-inner mb-8">IP aranıyor...</code>
+
+        <div class="w-full space-y-3 mt-auto">
+            <a href="/admin.html" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded transition flex items-center justify-center gap-2 shadow-md">
+                <i class="fa-solid fa-gear"></i> Yönetim Paneli
+            </a>
+            <button onclick="openReportModal()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded transition flex items-center justify-center gap-2 shadow-md">
+                <i class="fa-solid fa-chart-pie"></i> Raporlar & Ciro
+            </button>
+            <button onclick="shutdownSystem()" class="w-full bg-red-800 hover:bg-red-900 text-white font-bold py-3 rounded transition flex items-center justify-center gap-2 shadow-md mt-4 border border-red-950">
+                <i class="fa-solid fa-power-off"></i> SİSTEMİ KAPAT
+            </button>
+        </div>
+    </div>
+
+    <div class="w-3/4 p-8 bg-gray-900 overflow-y-auto">
+        <h1 class="text-3xl font-bold mb-8 flex items-center gap-3">
+            <i class="fa-solid fa-table-cells-large"></i> Masa Durumları
+        </h1>
+        <div id="tables-grid" class="grid grid-cols-4 gap-6">
+            <div class="bg-gray-800 p-10 rounded text-center text-gray-500 border border-gray-700 border-dashed animate-pulse">Sistem yükleniyor...</div>
+        </div>
+    </div>
+
+    <div id="order-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-gray-800 text-white rounded-xl shadow-2xl w-1/3 overflow-hidden border border-gray-600 transform transition-all scale-100">
+            <div class="bg-gray-900 p-4 border-b border-gray-700 flex justify-between items-center">
+                <h3 class="text-xl font-bold text-yellow-500 flex items-center gap-2">
+                    <i class="fa-solid fa-receipt"></i> <span id="modal-title">Masa Detayı</span>
+                </h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-white text-2xl transition">&times;</button>
+            </div>
+
+            <div class="p-6 max-h-96 overflow-y-auto bg-gray-800" id="modal-body">
+                <p class="text-center text-gray-500">Yükleniyor...</p>
+            </div>
+
+            <div id="modal-footer" class="p-4 bg-gray-900 border-t border-gray-700"></div>
+        </div>
+    </div>
+
+    <div id="move-modal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-[60]">
+        <div class="bg-gray-800 text-white rounded-lg shadow-xl w-80 p-6 border border-blue-500">
+            <h3 class="text-lg font-bold mb-4 text-blue-400">Masayı Taşı</h3>
+            <p class="text-sm text-gray-400 mb-2">Hangi masaya taşınacak?</p>
+            <select id="move-target-select" class="w-full bg-gray-700 border border-gray-600 rounded p-2 mb-4 text-white font-bold focus:outline-none focus:border-blue-500"></select>
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('move-modal').classList.add('hidden')" class="bg-gray-600 px-3 py-1 rounded text-sm hover:bg-gray-500">İptal</button>
+                <button onclick="confirmMove()" class="bg-blue-600 px-3 py-1 rounded text-sm hover:bg-blue-500 font-bold">Taşı</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="discount-modal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-[70]">
+        <div class="bg-gray-800 text-white rounded-lg shadow-xl w-80 p-6 border border-pink-500">
+            <h3 class="text-lg font-bold mb-4 text-pink-400">İndirim / İkram</h3>
+
+            <div class="flex gap-2 mb-4">
+                <button onclick="setDiscountPercent(10)" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded text-sm">%10</button>
+                <button onclick="setDiscountPercent(20)" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded text-sm">%20</button>
+                <button onclick="setTreatRest()" class="flex-1 bg-pink-700 hover:bg-pink-600 py-2 rounded text-sm font-bold">
+                    KALANI İKRAM
+                </button>
+            </div>
+
+            <label class="text-xs text-gray-400">Veya Tutar Girin (₺):</label>
+            <input type="number" id="discount-input" class="w-full bg-gray-700 border border-gray-600 rounded p-2 mb-4 text-white font-bold text-center text-xl focus:outline-none focus:border-pink-500" value="0">
+
+            <div class="flex justify-end gap-2">
+                <button onclick="document.getElementById('discount-modal').classList.add('hidden')" class="bg-gray-600 px-3 py-1 rounded text-sm hover:bg-gray-500">İptal</button>
+                <button onclick="applyDiscountConfirm()" class="bg-pink-600 px-3 py-1 rounded text-sm hover:bg-pink-500 font-bold">Uygula</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-[80] backdrop-blur-sm">
+        <div class="bg-gray-800 text-white rounded-2xl shadow-2xl w-96 p-6 border border-gray-600 transform transition-all scale-100">
+
+            <div class="text-center mb-6">
+                <h3 class="text-xl font-bold text-white mb-1">Ödeme Al</h3>
+                <p class="text-gray-400 text-sm">Tahsilat Yöntemini Seçin</p>
+            </div>
+
+            <div class="bg-gray-900 p-4 rounded-xl mb-6 text-center border border-gray-700 relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-1 h-full bg-green-500"></div>
+                <p class="text-gray-400 text-xs uppercase tracking-widest mb-1">Tahsil Edilecek</p>
+                <p class="text-4xl font-bold text-green-400" id="payment-remaining">0 ₺</p>
+            </div>
+
+            <label class="text-xs text-gray-500 font-bold ml-1">GİRİLEN TUTAR</label>
+            <div class="flex gap-2 mb-4">
+                <input type="number" id="payment-input" class="w-full bg-gray-700 border border-gray-600 rounded-lg p-3 text-white font-bold text-center text-xl focus:border-green-500 outline-none transition">
+                <button onclick="setFullPayment()" class="bg-gray-700 hover:bg-gray-600 text-green-400 font-bold px-3 rounded-lg border border-gray-600 text-xs">TÜMÜ</button>
+            </div>
+
+            <label class="text-xs text-gray-500 font-bold ml-1 mb-2 block">ÖDEME YÖNTEMİ</label>
+            <div class="grid grid-cols-2 gap-3 mb-8">
+                <button onclick="selectPaymentMethod('Nakit')" id="btn-cash" class="py-4 rounded-xl border-2 border-green-600 bg-green-900/30 text-green-400 font-bold flex flex-col items-center gap-1 transition active:scale-95 hover:bg-green-900/50">
+                    <i class="fa-solid fa-money-bill-wave text-2xl"></i>
+                    <span>NAKİT</span>
+                </button>
+                <button onclick="selectPaymentMethod('Kredi Kartı')" id="btn-card" class="py-4 rounded-xl border-2 border-gray-600 bg-gray-700/30 text-gray-400 font-bold flex flex-col items-center gap-1 transition active:scale-95 hover:bg-gray-700/50">
+                    <i class="fa-solid fa-credit-card text-2xl"></i>
+                    <span>KART</span>
+                </button>
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-gray-700 pt-4">
+                <button onclick="document.getElementById('payment-modal').classList.add('hidden')" class="px-4 py-2 text-gray-400 hover:text-white font-bold transition">İptal</button>
+                <button onclick="confirmPayment()" class="bg-green-600 px-6 py-2 rounded-lg font-bold hover:bg-green-500 shadow-lg shadow-green-900/50 transform active:scale-95 transition flex items-center gap-2">
+                    <i class="fa-solid fa-check"></i> ONAYLA
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="report-modal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="bg-gray-900 text-white rounded-xl shadow-2xl w-1/3 border border-purple-500 flex flex-col max-h-[90vh]">
+
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-purple-900 bg-opacity-30">
+                <h3 class="text-xl font-bold text-purple-400"><i class="fa-solid fa-chart-line"></i> Detaylı Rapor</h3>
+                <button onclick="document.getElementById('report-modal').classList.add('hidden')" class="text-gray-400 hover:text-white text-2xl transition">&times;</button>
+            </div>
+
+            <div class="p-4 bg-gray-800 border-b border-gray-700 flex gap-2 items-end">
+                <div class="flex-1">
+                    <label class="text-xs text-gray-400 block mb-1">Başlangıç</label>
+                    <input type="date" id="report-start" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white text-sm focus:border-purple-500 outline-none">
+                </div>
+                <div class="flex-1">
+                    <label class="text-xs text-gray-400 block mb-1">Bitiş</label>
+                    <input type="date" id="report-end" class="w-full bg-gray-700 border border-gray-600 rounded p-2 text-white text-sm focus:border-purple-500 outline-none">
+                </div>
+                <button onclick="getRangeReport()" class="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded text-sm font-bold shadow-lg transition transform active:scale-95">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </button>
+            </div>
+
+            <div class="p-4 bg-gray-800 border-b border-gray-700">
+                <h4 class="font-bold text-blue-400 text-sm mb-2 flex items-center gap-2">
+                    <i class="fa-regular fa-clock"></i> Saatlik Ciro Analizi
+                </h4>
+                <div class="flex gap-2 items-center bg-gray-900 p-2 rounded border border-gray-700">
+                    <input type="date" id="hourly-date" class="bg-gray-800 border border-gray-600 rounded p-1 text-white text-sm w-1/3 outline-none">
+
+                    <select id="start-hour" class="bg-gray-800 border border-gray-600 rounded p-1 text-white text-sm w-1/4 outline-none cursor-pointer"></select>
+
+                    <span class="text-gray-500">-</span>
+
+                    <select id="end-hour" class="bg-gray-800 border border-gray-600 rounded p-1 text-white text-sm w-1/4 outline-none cursor-pointer"></select>
+
+                    <button onclick="getHourlyReport()" class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-500 font-bold transition">
+                        <i class="fa-solid fa-check"></i>
+                    </button>
+                </div>
+
+                <div id="hourly-result" class="mt-3 p-2 bg-blue-900 bg-opacity-20 border border-blue-800 rounded text-center hidden">
+                </div>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-1 custom-scrollbar" id="report-content">
+                <p class="text-center text-gray-500 italic">Rapor almak için tarih seçip büyüteç butonuna basın.</p>
+            </div>
+        </div>
+    </div>
+    <div id="pin-modal" class="fixed inset-0 bg-black bg-opacity-95 hidden flex items-center justify-center z-[90] backdrop-blur-md">
+        <div class="bg-gray-800 rounded-2xl shadow-2xl w-80 p-6 border border-gray-600 flex flex-col items-center">
+
+            <div class="mb-6 text-center">
+                <div class="w-16 h-16 bg-blue-900 rounded-full flex items-center justify-center mx-auto mb-3 shadow-lg shadow-blue-900/50">
+                    <i class="fa-solid fa-lock text-2xl text-blue-400"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white tracking-wide">Personel Şifresi</h3>
+                <p class="text-xs text-gray-400 mt-1">İşlem için yetki gerekiyor</p>
+            </div>
+
+            <div class="flex gap-3 mb-8 justify-center h-4">
+                <div id="dot-1" class="w-4 h-4 rounded-full bg-gray-700 transition-all duration-300 border border-gray-600"></div>
+                <div id="dot-2" class="w-4 h-4 rounded-full bg-gray-700 transition-all duration-300 border border-gray-600"></div>
+                <div id="dot-3" class="w-4 h-4 rounded-full bg-gray-700 transition-all duration-300 border border-gray-600"></div>
+                <div id="dot-4" class="w-4 h-4 rounded-full bg-gray-700 transition-all duration-300 border border-gray-600"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4 w-full mb-6">
+                <button onclick="pressPin('1')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">1</button>
+                <button onclick="pressPin('2')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">2</button>
+                <button onclick="pressPin('3')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">3</button>
+                <button onclick="pressPin('4')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">4</button>
+                <button onclick="pressPin('5')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">5</button>
+                <button onclick="pressPin('6')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">6</button>
+                <button onclick="pressPin('7')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">7</button>
+                <button onclick="pressPin('8')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">8</button>
+                <button onclick="pressPin('9')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">9</button>
+
+                <button onclick="closePinModal()" class="bg-red-900 hover:bg-red-800 text-white text-lg font-bold py-4 rounded-xl shadow-lg active:scale-95 transition flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <button onclick="pressPin('0')" class="bg-gray-700 hover:bg-gray-600 text-white text-2xl font-bold py-4 rounded-xl shadow-lg active:scale-95 transition">0</button>
+                <button onclick="clearPin()" class="bg-yellow-700 hover:bg-yellow-600 text-white text-lg font-bold py-4 rounded-xl shadow-lg active:scale-95 transition flex items-center justify-center">
+                    <i class="fa-solid fa-delete-left"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentOrderId = 0;
+        let currentTableId = 0;
+        let sourceTableIdForMove = 0;
+        let currentOrderTotal = 0;
+        let currentDiscount = 0;
+        let remainingDebt = 0;
+        let currentPaidAmount = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSystemInfo();
+            loadTables();
+            initTimeSelectors(); // <--- BU SATIRI BURAYA EKLE (Artık saatler dolacak)
+            setInterval(loadTables, 5000);
+        });
+
+        let serverBaseUrl = ""; // Global IP değişkeni
+
+        // --- SİSTEM BİLGİSİ VE QR YÖNETİMİ ---
+        async function loadSystemInfo() {
+            try {
+                const response = await fetch('/api/system/ip');
+                const data = await response.json();
+                serverBaseUrl = data.fullUrl; // IP adresini kaydet
+
+                document.getElementById('server-ip').innerText = data.fullUrl;
+
+                // Varsayılan olarak Garson QR kodunu göster
+                setQrMode('waiter');
+
+            } catch (error) {
+                document.getElementById('server-ip').innerText = "Bağlantı Hatası!";
+            }
+        }
+
+        setInterval(async () => {
+            try {
+                await fetch('/api/system/alive', { method: 'POST' });
+            } catch (e) {
+                // Sunucu zaten kapalıysa hata verebilir, önemli değil.
+                console.log("Sunucuya ulaşılamıyor.");
+            }
+        }, 5000);
+
+        function setQrMode(mode) {
+            if (!serverBaseUrl) return;
+
+            const qrContainer = document.getElementById('qrcode');
+            const linkElem = document.getElementById('direct-link');
+            const btnWaiter = document.getElementById('btn-qr-waiter');
+            const btnKitchen = document.getElementById('btn-qr-kitchen');
+
+            qrContainer.innerHTML = ""; // Eski QR'ı temizle
+            let targetUrl = "";
+
+            // Stil ve Link Ayarlaması
+            if (mode === 'waiter') {
+                targetUrl = `${serverBaseUrl}/mobil.html`;
+
+                // Buton Renkleri (Garson Aktif)
+                btnWaiter.className = "flex-1 py-1 text-xs font-bold rounded transition-colors bg-yellow-500 text-black shadow";
+                btnKitchen.className = "flex-1 py-1 text-xs font-bold rounded transition-colors text-gray-400 hover:text-white";
+
+            } else {
+                targetUrl = `${serverBaseUrl}/mutfak.html`;
+
+                // Buton Renkleri (Mutfak Aktif)
+                btnWaiter.className = "flex-1 py-1 text-xs font-bold rounded transition-colors text-gray-400 hover:text-white";
+                btnKitchen.className = "flex-1 py-1 text-xs font-bold rounded transition-colors bg-orange-500 text-white shadow";
+            }
+
+            // Yeni QR Oluştur
+            new QRCode(qrContainer, { text: targetUrl, width: 160, height: 160 });
+
+            // Linki Güncelle
+            linkElem.href = targetUrl;
+            linkElem.innerText = (mode === 'waiter' ? "Garson Ekranını Aç" : "Mutfak Ekranını Aç");
+        }
+
+        async function loadTables() {
+            const tablesGrid = document.getElementById('tables-grid');
+            try {
+                const res = await fetch('/api/tables');
+                const tables = await res.json();
+                tablesGrid.innerHTML = "";
+                tables.forEach(table => {
+                    const colorClass = table.isOccupied ? "bg-red-900 border-red-700 shadow-red-900/20" : "bg-gray-800 border-gray-700 hover:border-gray-500";
+                    const statusText = table.isOccupied ? "DOLU" : "BOŞ";
+
+                    let durationHtml = "";
+                    if (table.isOccupied && table.orderStartTime) {
+                        const sure = calculateDuration(table.orderStartTime);
+                        durationHtml = `<div class="mt-3 text-yellow-400 text-sm font-mono bg-black bg-opacity-40 px-3 py-1 rounded-full flex items-center gap-2"><i class="fa-regular fa-clock"></i> ${sure}</div>`;
+                    }
+
+                    tablesGrid.innerHTML += `
+                                    <div onclick="showTableDetails(${table.id}, '${table.tableName}', ${table.isOccupied})"
+                                         class="${colorClass} p-8 rounded-xl border shadow-lg flex flex-col items-center justify-center cursor-pointer transition transform hover:-translate-y-1 select-none relative group">
+                                        <h3 class="text-2xl font-bold text-white mb-2">${table.tableName}</h3>
+                                        <span class="text-xs font-bold px-3 py-1 rounded-full ${table.isOccupied ? 'bg-red-500 text-white' : 'bg-green-500 text-black'}">${statusText}</span>
+                                        ${durationHtml}
+                                    </div>`;
+                });
+            } catch (error) { }
+        }
+
+        function calculateDuration(startTimeStr) {
+            if (!startTimeStr) return "";
+            const diffMins = Math.floor((new Date() - new Date(startTimeStr)) / 60000);
+            const hours = Math.floor(diffMins / 60);
+            const minutes = diffMins % 60;
+            return hours > 0 ? `${hours} sa ${minutes} dk` : `${minutes} dk`;
+        }
+
+        async function showTableDetails(tableId, tableName, isOccupied) {
+            currentTableId = tableId;
+            if (!isOccupied) return;
+
+            const modal = document.getElementById('order-modal');
+            const modalBody = document.getElementById('modal-body');
+            const modalTitle = document.getElementById('modal-title');
+            const modalFooter = document.getElementById('modal-footer');
+
+            modal.classList.remove('hidden');
+            modalTitle.innerText = tableName;
+            modalBody.innerHTML = '<div class="flex justify-center p-4"><div class="animate-spin h-8 w-8 border-4 border-blue-500 rounded-full border-t-transparent"></div></div>';
+            modalFooter.innerHTML = '';
+
+            try {
+                const res = await fetch(`/api/orders/table/${tableId}`);
+                if (!res.ok) throw new Error("Sipariş bulunamadı");
+
+                const order = await res.json();
+                currentOrderId = order.id;
+                currentDiscount = order.discountAmount || 0;
+
+                let html = '<ul class="divide-y divide-gray-700">';
+                let totalAmount = 0;
+
+                order.orderDetails.forEach(item => {
+                    const lineTotal = item.quantity * item.unitPrice;
+                    totalAmount += lineTotal;
+                    html += `
+                                    <div class="flex justify-between items-center py-4 hover:bg-gray-700 px-2 rounded transition">
+                                        <div class="flex flex-col">
+                                            <span class="text-white font-bold text-lg">${item.product.name}</span>
+                                            <span class="text-sm text-gray-400">${item.quantity} adet x ${item.unitPrice} ₺</span>
+                                        </div>
+                                        <div class="flex items-center gap-4">
+                                            <span class="text-white font-bold text-lg">${lineTotal} ₺</span>
+                                            <button onclick="openPinModal(deleteOrderItemWithUser, ${item.id})" class="text-red-500 hover:text-white hover:bg-red-600 p-2 rounded-full transition" title="İptal Et"><i class="fa-solid fa-trash"></i></button>                                        </div>
+                                    </div>`;
+                });
+                html += '</ul>';
+                if (order.orderDetails.length === 0) html = '<p class="text-center text-gray-500 italic mt-4">Siparişte ürün yok.</p>';
+
+                modalBody.innerHTML = html;
+
+                // --- HESAPLAMA ---
+                currentOrderTotal = totalAmount;
+                const paidAmount = order.paidAmount || 0;
+
+                // YENİ: Global değişkene ata ki İkram butonunda kullanabilelim
+                currentPaidAmount = paidAmount;
+
+                remainingDebt = (totalAmount - currentDiscount) - paidAmount;
+
+                let discountText = "";
+                if (currentDiscount > 0) {
+                    discountText = `<span class="text-sm text-pink-400 line-through mr-2">${totalAmount} ₺</span>`;
+                }
+
+                modalFooter.innerHTML = `
+                                <div class="flex justify-between items-center mb-4">
+                                    <span class="text-gray-400 text-lg">KALAN BORÇ:</span>
+                                    <div class="text-right">
+                                        ${discountText}
+                                        <span class="text-3xl font-bold text-green-400">${remainingDebt} ₺</span>
+                                        <div class="text-xs text-gray-500">Toplam: ${totalAmount} ₺ | İndirim: ${currentDiscount} ₺ | Ödenen: ${paidAmount} ₺</div>
+                                    </div>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <button onclick="openMoveModal(${tableId})" class="bg-blue-600 hover:bg-blue-700 text-white py-3 px-4 rounded-lg shadow" title="Taşı">
+                                        <i class="fa-solid fa-arrows-rotate"></i>
+                                    </button>
+
+                                    <button onclick="openDiscountModal()" class="bg-pink-600 hover:bg-pink-700 text-white py-3 px-4 rounded-lg shadow" title="İndirim">
+                                        <i class="fa-solid fa-percent"></i>
+                                    </button>
+
+                                    <button onclick="openPaymentModal(${currentOrderId}, ${totalAmount}, ${currentDiscount}, ${paidAmount})" class="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow transition">
+                                        <i class="fa-regular fa-credit-card mr-2"></i> Ödeme Al
+                                    </button>
+                                </div>
+                            `;
+
+            } catch (err) {
+                modalBody.innerHTML = '<p class="text-red-400 text-center p-4">Veriler alınamadı.</p>';
+            }
+        }
+
+        // --- İNDİRİM İŞLEMLERİ ---
+        function openDiscountModal() {
+            document.getElementById('discount-input').value = currentDiscount;
+            document.getElementById('discount-modal').classList.remove('hidden');
+        }
+
+        function setDiscountPercent(percent) {
+            const discountVal = (currentOrderTotal * percent) / 100;
+            document.getElementById('discount-input').value = discountVal;
+        }
+
+        async function applyDiscountConfirm() {
+            const val = parseFloat(document.getElementById('discount-input').value);
+            if (val < 0) return;
+
+            try {
+                const res = await fetch(`/api/orders/${currentOrderId}/discount`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(val)
+                });
+                if (res.ok) {
+                    document.getElementById('discount-modal').classList.add('hidden');
+                    document.getElementById('order-modal').classList.add('hidden');
+                    loadTables();
+                } else { alert("Hata oluştu!"); }
+            } catch (err) { console.error(err); }
+        }
+
+        // --- ÖDEME YÖNETİMİ ---
+        let selectedMethod = "Nakit"; // Varsayılan
+
+        function openPaymentModal(orderId, total, discount, paid) {
+            const final = total - discount;
+            remainingDebt = final - paid;
+
+            document.getElementById('payment-remaining').innerText = remainingDebt + " ₺";
+            document.getElementById('payment-input').value = remainingDebt;
+
+            // Her açılışta Nakit seçili gelsin
+            selectPaymentMethod('Nakit');
+
+            document.getElementById('payment-modal').classList.remove('hidden');
+        }
+
+        // Butonlara basınca stili değiştiren fonksiyon
+        function selectPaymentMethod(method) {
+            selectedMethod = method;
+            const btnCash = document.getElementById('btn-cash');
+            const btnCard = document.getElementById('btn-card');
+
+            // Tüm stilleri sıfırla (Pasif yap)
+            const inactiveClass = "border-gray-600 bg-gray-700/30 text-gray-400 hover:bg-gray-700/50";
+            const activeClassNakit = "border-green-600 bg-green-900/30 text-green-400 hover:bg-green-900/50";
+            const activeClassKart = "border-blue-600 bg-blue-900/30 text-blue-400 hover:bg-blue-900/50";
+
+            // Önce ikisini de pasif yap
+            btnCash.className = `py-4 rounded-xl border-2 font-bold flex flex-col items-center gap-1 transition active:scale-95 ${inactiveClass}`;
+            btnCard.className = `py-4 rounded-xl border-2 font-bold flex flex-col items-center gap-1 transition active:scale-95 ${inactiveClass}`;
+
+            // Seçileni aktif yap
+            if (method === 'Nakit') {
+                btnCash.className = `py-4 rounded-xl border-2 font-bold flex flex-col items-center gap-1 transition active:scale-95 ${activeClassNakit}`;
+            } else {
+                btnCard.className = `py-4 rounded-xl border-2 font-bold flex flex-col items-center gap-1 transition active:scale-95 ${activeClassKart}`;
+            }
+        }
+
+        // Ödemeyi Onaylama (GÜNCELLENDİ)
+        async function confirmPayment() {
+            const amount = parseFloat(document.getElementById('payment-input').value);
+
+            if (amount <= 0 && remainingDebt > 0) return alert("Geçerli tutar girin!");
+            if (amount > remainingDebt) return alert("Kalan borçtan fazla ödeme alamazsınız!");
+
+            try {
+                // ARTIK METHOD BİLGİSİNİ DE GÖNDERİYORUZ
+                const res = await fetch(`/api/orders/${currentOrderId}/payment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        amount: amount,
+                        method: selectedMethod
+                    })
+                });
+
+                const result = await res.json();
+
+                if (res.ok) {
+                    // alert(result.message); // (İstersen alert'i kaldır, daha hızlı olur)
+                    document.getElementById('payment-modal').classList.add('hidden');
+                    if (result.isClosed) {
+                        closeModal();
+                    } else {
+                        // DÜZELTME: Artık doğru masa ID'sini kullanıyoruz
+                        showTableDetails(currentTableId, document.getElementById('modal-title').innerText, true);
+                    }
+                    loadTables();
+                } else {
+                    alert("Hata: " + await res.text());
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        // --- TAŞIMA ---
+        async function openMoveModal(tableId) {
+            sourceTableIdForMove = tableId;
+            const select = document.getElementById('move-target-select');
+            document.getElementById('move-modal').classList.remove('hidden');
+            select.innerHTML = '<option>Yükleniyor...</option>';
+            try {
+                const res = await fetch('/api/tables');
+                const tables = await res.json();
+                select.innerHTML = '';
+                const emptyTables = tables.filter(t => !t.isOccupied);
+                if (emptyTables.length === 0) { select.innerHTML = '<option value="">Boş masa yok!</option>'; return; }
+                emptyTables.forEach(t => select.innerHTML += `<option value="${t.id}">${t.tableName}</option>`);
+            } catch (err) { }
+        }
+
+        async function confirmMove() {
+            const targetId = document.getElementById('move-target-select').value;
+            if (!targetId) { alert("Lütfen masa seçin!"); return; }
+            try {
+                const res = await fetch('/api/tables/move', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sourceTableId: parseInt(sourceTableIdForMove), targetTableId: parseInt(targetId) })
+                });
+                if (res.ok) {
+                    alert("Masa taşındı! 🚚");
+                    document.getElementById('move-modal').classList.add('hidden');
+                    document.getElementById('order-modal').classList.add('hidden');
+                    loadTables();
+                } else { alert("Hata oluştu."); }
+            } catch (err) { }
+        }
+
+        // --- GÜNCELLENMİŞ SİLME FONKSİYONU ---
+        // Bu fonksiyon artık PIN ekranı tarafından çağrılıyor
+        async function deleteOrderItemWithUser(detailId, userId) {
+            if (!confirm("Bu ürünü silmek istediğine emin misin?")) return;
+
+            try {
+                // Backend'e silme emrini gönderirken YAPAN KİŞİYİ de ekliyoruz
+                const res = await fetch(`/api/orders/detail/${detailId}?userId=${userId}`, {
+                    method: 'DELETE'
+                });
+
+                if (res.ok) {
+                    // Modal açık kalsın, listeyi yenile
+                    // (Hangi masa açık olduğunu global değişkenden bulabiliriz veya modalı kapatabiliriz)
+                    // En kolayı modalı kapatıp tabloyu yenilemek:
+                    document.getElementById('order-modal').classList.add('hidden');
+                    loadTables();
+                } else {
+                    alert("Silme işlemi başarısız: " + await res.text());
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function closeModal() { document.getElementById('order-modal').classList.add('hidden'); }
+
+        // --- RAPORLAMA ---
+        function openReportModal() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('report-start').value = today;
+            document.getElementById('report-end').value = today;
+            document.getElementById('report-modal').classList.remove('hidden');
+            getRangeReport();
+        }
+
+        async function getRangeReport() {
+            const start = document.getElementById('report-start').value;
+            const end = document.getElementById('report-end').value;
+            const content = document.getElementById('report-content');
+
+            if (!start || !end) return alert("Tarih seçiniz!");
+            content.innerHTML = '<p class="text-center text-gray-400 mt-4">Veriler Analiz Ediliyor...</p>';
+
+            try {
+                const res = await fetch(`/api/reports/range?start=${start}&end=${end}`);
+                const data = await res.json();
+                let html = `
+                        <div class="text-center mb-6 bg-gray-800 p-4 rounded-lg border border-gray-700">
+                            <p class="text-gray-400 text-xs mb-1">${data.startDate} - ${data.endDate}</p>
+                            <h2 class="text-4xl font-bold text-white mb-1">${data.totalRevenue} ₺</h2>
+                            <p class="text-xs text-gray-500 uppercase tracking-widest">Toplam Ciro</p>
+                            
+                            <div class="flex gap-4 mt-6">
+                                <div class="flex-1 bg-green-900/20 border border-green-800 rounded p-3">
+                                    <div class="text-green-500 text-xs font-bold mb-1"><i class="fa-solid fa-money-bill"></i> NAKİT</div>
+                                    <div class="text-xl font-bold text-green-400">${data.cashTotal} ₺</div>
+                                </div>
+                                <div class="flex-1 bg-blue-900/20 border border-blue-800 rounded p-3">
+                                    <div class="text-blue-500 text-xs font-bold mb-1"><i class="fa-solid fa-credit-card"></i> KART</div>
+                                    <div class="text-xl font-bold text-blue-400">${data.cardTotal} ₺</div>
+                                </div>
+                            </div>
+
+                            ${data.totalDiscounts > 0 ? `<p class="text-xs text-pink-400 mt-4 border-t border-gray-700 pt-2">Yapılan İndirimler: -${data.totalDiscounts} ₺</p>` : ''}
+                        </div>
+                        
+                        <h4 class="font-bold text-yellow-500 mb-3 text-sm border-b border-gray-700 pb-2">En Çok Satanlar</h4>
+                        <div class="space-y-2">`;
+
+                data.productBreakdown.forEach(item => {
+                    html += `<div class="flex justify-between items-center bg-gray-800 p-2 rounded border border-gray-700"><span class="text-white text-sm">${item.productName}</span><div class="text-right"><div class="font-bold text-green-400 text-sm">${item.totalIncome} ₺</div><div class="text-xs text-gray-500">${item.totalQuantity} adet</div></div></div>`;
+                });
+                if (data.productBreakdown.length === 0) html += '<p class="text-center text-gray-600 py-4">Satış yok.</p>';
+                content.innerHTML = html;
+            } catch (err) {
+                console.error(err);
+                content.innerHTML = '<p class="text-red-500 text-center">Rapor alınamadı!</p>';
+            }
+        }
+        // --- GÜNCELLENMİŞ KAPATMA VE YEDEKLEME FONKSİYONU ---
+        async function shutdownSystem() {
+            if (confirm("⚠️ DİKKAT!\n\nSistem kapatılmadan önce OTOMATİK YEDEK alınacak.\nOnaylıyor musunuz?")) {
+                try {
+                    // 1. ÖNCE YEDEK AL
+                    // Kullanıcıya bilgi ver
+                    const btn = document.querySelector("button[onclick='shutdownSystem()']");
+                    if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Yedekleniyor...';
+
+                    await fetch('/api/system/backup', { method: 'POST' });
+
+                    // 2. SONRA KAPAT
+                    await fetch('/api/system/shutdown', { method: 'POST' });
+
+                    document.body.innerHTML = `
+                                <div style="height:100vh; background:black; color:#00ff00; display:flex; flex-direction:column; justify-content:center; align-items:center; font-family:sans-serif;">
+                                    <i class="fa-solid fa-cloud-arrow-up" style="font-size:60px; margin-bottom:20px;"></i>
+                                    <h1 style="font-size:40px;">YEDEK ALINDI & KAPATILDI</h1>
+                                    <p style="color:gray;">Güvenle çıkabilirsiniz.</p>
+                                </div>
+                            `;
+                    setTimeout(() => window.close(), 2000);
+
+                } catch (e) {
+                    alert("Bir hata oluştu ama sistem kapatılıyor.");
+                    window.close();
+                }
+            }
+        }
+        // YENİ FONKSİYON: Sadece kalanı ikram eder
+        function setTreatRest() {
+            // Formül: Toplam Tutar - Şu Ana Kadar Ödenen
+            const neededDiscount = currentOrderTotal - currentPaidAmount;
+
+            // Kutucuğa yaz
+            document.getElementById('discount-input').value = neededDiscount;
+        }
+
+        // Sayfa açıldığında saatleri doldur (00'dan 23'e kadar)
+        function initTimeSelectors() {
+            const start = document.getElementById('start-hour');
+            const end = document.getElementById('end-hour');
+            document.getElementById('hourly-date').valueAsDate = new Date(); // Bugünü seç
+
+            for (let i = 0; i < 24; i++) {
+                let val = i < 10 ? "0" + i : i;
+                start.innerHTML += `<option value="${i}">${val}:00</option>`;
+                end.innerHTML += `<option value="${i}" ${i == 23 ? 'selected' : ''}>${val}:00</option>`;
+            }
+        }
+        // initTimeSelectors(); // <-- Bunu sayfa yüklenince (loadSystemInfo içinde) çağır.
+
+        async function getHourlyReport() {
+            const date = document.getElementById('hourly-date').value;
+            const start = document.getElementById('start-hour').value;
+            const end = document.getElementById('end-hour').value;
+
+            try {
+                const res = await fetch(`/api/reports/hourly?date=${date}&startHour=${start}&endHour=${end}`);
+                const data = await res.json();
+
+                const resultDiv = document.getElementById('hourly-result');
+                resultDiv.classList.remove('hidden');
+                resultDiv.innerHTML = `
+                    <span>${data.period} Arası Ciro:</span>
+                    <span class="text-lg text-black block">${data.total.toFixed(2)} ₺ (${data.count} Sipariş)</span>
+                `;
+            } catch (err) {
+                alert("Rapor alınamadı.");
+            }
+        }
+        // --- PIN SİSTEMİ DEĞİŞKENLERİ ---
+        let currentPin = "";
+        let pendingAction = null; // Şifre girilince ne yapılacak? (Fonksiyon)
+        let pendingDetailId = 0;  // Hangi ürün silinecek?
+
+        // 1. PIN EKRANINI AÇ
+        // actionCallback: Şifre doğruysa çalışacak fonksiyon
+        // detailId: Eğer ürün siliyorsak onun ID'si
+        function openPinModal(actionCallback, detailId = 0) {
+            currentPin = "";
+            updatePinDots();
+            pendingAction = actionCallback;
+            pendingDetailId = detailId;
+            document.getElementById('pin-modal').classList.remove('hidden');
+        }
+
+        // 2. TUŞLARA BASINCA
+        function pressPin(num) {
+            if (currentPin.length < 4) {
+                currentPin += num;
+                updatePinDots();
+            }
+
+            // 4 hane girildiyse otomatik kontrol et
+            if (currentPin.length === 4) {
+                verifyPin();
+            }
+        }
+
+        // 3. NOKTALARI GÜNCELLE (Görsel Efekt)
+        function updatePinDots() {
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot-${i}`);
+                if (i <= currentPin.length) {
+                    dot.classList.remove('bg-gray-700');
+                    dot.classList.add('bg-blue-500', 'shadow-[0_0_10px_#3b82f6]'); // Dolu nokta (Parlak)
+                } else {
+                    dot.classList.add('bg-gray-700');
+                    dot.classList.remove('bg-blue-500', 'shadow-[0_0_10px_#3b82f6]'); // Boş nokta
+                }
+            }
+        }
+
+        function clearPin() {
+            currentPin = "";
+            updatePinDots();
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').classList.add('hidden');
+            currentPin = "";
+        }
+
+        // 4. ŞİFREYİ SUNUCUYA SOR
+        async function verifyPin() {
+            try {
+                const res = await fetch('/api/users/verify', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(currentPin)
+                });
+
+                if (res.ok) {
+                    const user = await res.json();
+
+                    // Şifre doğru! Bekleyen işlemi yap.
+                    document.getElementById('pin-modal').classList.add('hidden');
+
+                    if (pendingAction) {
+                        // İşlemi yaparken User ID'yi de gönderiyoruz
+                        pendingAction(pendingDetailId, user.userId);
+                    }
+
+                    // Kısa bir başarı efekti (Yeşil border)
+                    // (Opsiyonel, şimdilik gerek yok)
+
+                } else {
+                    // Şifre Yanlış Efekti
+                    const modalBox = document.querySelector('#pin-modal > div');
+                    modalBox.classList.add('animate-pulse', 'border-red-500');
+                    setTimeout(() => modalBox.classList.remove('animate-pulse', 'border-red-500'), 500);
+
+                    clearPin();
+                }
+            } catch (err) {
+                alert("Sunucu hatası!");
+                closePinModal();
+            }
+        }
+    </script>
+</body>
+</html>

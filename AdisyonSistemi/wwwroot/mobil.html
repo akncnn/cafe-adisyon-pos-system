@@ -1,0 +1,287 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">    <link rel="icon" type="image/png" href="/favicon.png">
+    <title>Garson Ekranı - Adisyon Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Mobilde dokunma hassasiyeti için */
+        .tap-highlight-transparent {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+    <style>
+        /* TÜM ELEMENTLER İÇİN GEÇERLİ KURAL */
+        * {
+            touch-action: manipulation; /* En kritik kod: Zoom'u engeller, kaydırmaya izin verir */
+            user-select: none; /* Yazıların seçilmesini/mavi olmasını engeller */
+            -webkit-user-select: none; /* Safari için */
+            -webkit-tap-highlight-color: transparent; /* Tıklayınca çıkan mavi kutuyu kaldırır */
+        }
+
+        /* Sadece inputlara yazı yazabilsinler diye onlara izin verelim */
+        input, textarea {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        body {
+            overscroll-behavior-y: contain; /* Sayfayı aşağı çekince yenilenmesini/esnemesini engeller */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen pb-20 tap-highlight-transparent">
+
+    <div id="step-tables" class="p-4">
+        <h1 class="text-2xl font-bold text-yellow-500 mb-6 text-center">Masa Seçimi</h1>
+
+        <div id="table-list" class="grid grid-cols-2 gap-4">
+            <div class="col-span-2 text-center text-gray-500 animate-pulse">Masalar yükleniyor...</div>
+        </div>
+    </div>
+
+    <div id="step-menu" class="hidden">
+        <div class="sticky top-0 bg-gray-900 z-50 p-4 border-b border-gray-800 flex justify-between items-center shadow-lg">
+            <div>
+                <button onclick="goBackToTables()" class="text-gray-400 hover:text-white mr-2">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <span id="selected-table-name" class="font-bold text-xl text-yellow-400">Masa ?</span>
+            </div>
+            <div class="text-right">
+                <span id="cart-count" class="bg-red-600 text-white text-xs font-bold px-2 py-1 rounded-full">0</span>
+            </div>
+        </div>
+
+        <div id="category-list" class="flex overflow-x-auto gap-2 p-4 pb-2 scrollbar-hide">
+        </div>
+
+        <div id="product-list" class="p-4 grid grid-cols-1 gap-4">
+        </div>
+
+        <div class="fixed bottom-0 left-0 w-full p-4 bg-gray-900 border-t border-gray-800">
+            <button onclick="sendOrder()" id="btn-send" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl shadow-lg transition transform active:scale-95 flex items-center justify-center gap-2 text-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                <span>Siparişi Gönder</span>
+                <i class="fa-regular fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let selectedTableId = 0;
+        let cart = []; // Sepet: { productId: 1, quantity: 2 }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTables();
+        });
+
+        // --- 1. MASALARI YÜKLE ---
+        async function loadTables() {
+            try {
+                const res = await fetch('/api/tables');
+                const tables = await res.json();
+
+                const list = document.getElementById('table-list');
+                list.innerHTML = '';
+
+                tables.forEach(t => {
+                    // Masanın doluluk durumuna göre renk
+                    const colorClass = t.isOccupied ? 'bg-red-900 border-red-700' : 'bg-gray-800 border-gray-700';
+                    const icon = t.isOccupied ? 'fa-user-group' : 'fa-chair';
+
+                    list.innerHTML += `
+                                <button onclick="selectTable(${t.id}, '${t.tableName}')"
+                                        class="${colorClass} border p-6 rounded-xl flex flex-col items-center justify-center gap-3 shadow-lg active:scale-95 transition h-32">
+                                    <i class="fa-solid ${icon} text-2xl ${t.isOccupied ? 'text-red-400' : 'text-green-400'}"></i>
+                                    <span class="font-bold text-lg">${t.tableName}</span>
+                                </button>
+                            `;
+                });
+            } catch (err) {
+                document.getElementById('table-list').innerHTML = '<p class="text-red-500 col-span-2 text-center">Bağlantı Hatası!</p>';
+            }
+        }
+
+        // --- 2. MASA SEÇİNCE MENÜYE GİT ---
+        function selectTable(id, name) {
+            selectedTableId = id;
+            document.getElementById('selected-table-name').innerText = name;
+
+            document.getElementById('step-tables').classList.add('hidden');
+            document.getElementById('step-menu').classList.remove('hidden');
+
+            loadCategories();
+        }
+
+        function goBackToTables() {
+            cart = []; // Sepeti sıfırla
+            updateCartButton();
+            document.getElementById('step-menu').classList.add('hidden');
+            document.getElementById('step-tables').classList.remove('hidden');
+            loadTables(); // Masaların son durumunu (dolu/boş) tekrar çek
+        }
+
+        // --- 3. KATEGORİ VE ÜRÜNLERİ YÜKLE ---
+        async function loadCategories() {
+            try {
+                // Önce kategorileri çek
+                const resCat = await fetch('/api/categories');
+                const categories = await resCat.json();
+
+                // Sonra tüm ürünleri çek
+                const resProd = await fetch('/api/products');
+                const products = await resProd.json();
+
+                // Kategori butonlarını oluştur
+                const catList = document.getElementById('category-list');
+                catList.innerHTML = `<button onclick="filterProducts('all')" class="bg-yellow-500 text-black px-4 py-2 rounded-full font-bold whitespace-nowrap text-sm shadow">Tümü</button>`;
+
+                categories.forEach(c => {
+                    catList.innerHTML += `<button onclick="filterProducts(${c.id})" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded-full whitespace-nowrap text-sm border border-gray-600 transition">${c.name}</button>`;
+                });
+
+                // Ürünleri listele (Global değişkene ata ki filtreleyebilelim)
+                window.allProducts = products;
+                renderProducts(products);
+
+            } catch (err) { console.error(err); }
+        }
+
+        function renderProducts(products) {
+            const list = document.getElementById('product-list');
+            list.innerHTML = '';
+
+            products.filter(p => p.isActive).forEach(p => {
+                // Sepette var mı kontrol et
+                const existing = cart.find(c => c.productId === p.id);
+                const count = existing ? existing.quantity : 0;
+
+                // Butonun rengi sepette varsa yeşil olsun
+                const btnClass = count > 0 ? 'border-green-500 bg-gray-800' : 'border-gray-700 bg-gray-800';
+
+                list.innerHTML += `
+                            <div class="flex justify-between items-center p-4 rounded-lg border ${btnClass} shadow-md transition">
+                                <div class="flex-1">
+                                    <h3 class="font-bold text-lg text-white">${p.name}</h3>
+                                    <p class="text-yellow-500 font-mono">${p.price} ₺</p>
+                                </div>
+
+                                <div class="flex items-center gap-3 bg-gray-900 rounded-lg p-1 border border-gray-700">
+                                    <button onclick="changeCart(${p.id}, -1)" class="w-8 h-8 flex items-center justify-center text-red-400 font-bold text-xl active:text-white">-</button>
+                                    <span id="qty-${p.id}" class="w-6 text-center font-bold text-white">${count}</span>
+                                    <button onclick="changeCart(${p.id}, 1)" class="w-8 h-8 flex items-center justify-center text-green-400 font-bold text-xl active:text-white">+</button>
+                                </div>
+                            </div>
+                        `;
+            });
+        }
+
+        window.filterProducts = (catId) => {
+            if (catId === 'all') {
+                renderProducts(window.allProducts);
+            } else {
+                const filtered = window.allProducts.filter(p => p.categoryId === catId);
+                renderProducts(filtered);
+            }
+        }
+
+        // --- 4. SEPET İŞLEMLERİ ---
+        window.changeCart = (productId, change) => {
+            let item = cart.find(c => c.productId === productId);
+
+            if (!item) {
+                if (change > 0) cart.push({ productId: productId, quantity: 1 });
+            } else {
+                item.quantity += change;
+                if (item.quantity <= 0) {
+                    cart = cart.filter(c => c.productId !== productId);
+                }
+            }
+
+            // UI Güncelle
+            updateCartButton();
+            // Liste görünümünü güncelle (Sayılar değiştiği için)
+            // Performans için sadece sayıyı değiştirebiliriz:
+            const qtySpan = document.getElementById(`qty-${productId}`);
+            if (qtySpan) {
+                const newQty = cart.find(c => c.productId === productId)?.quantity || 0;
+                qtySpan.innerText = newQty;
+                // Kart rengini güncellemek istersen renderProducts tekrar çağrılabilir
+            }
+        }
+
+        function updateCartButton() {
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            document.getElementById('cart-count').innerText = totalItems;
+
+            const btn = document.getElementById('btn-send');
+            if (totalItems > 0) {
+                btn.innerHTML = `<span>Siparişi Tamamla (${totalItems} Ürün)</span> <i class="fa-solid fa-check ml-2"></i>`;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                btn.classList.add('animate-pulse'); // Dikkat çeksin
+                btn.disabled = false;
+            } else {
+                btn.innerHTML = `<span>Siparişi Gönder</span> <i class="fa-regular fa-paper-plane"></i>`;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                btn.classList.remove('animate-pulse');
+                btn.disabled = true;
+            }
+        }
+
+        // --- 5. SİPARİŞİ GÖNDER ---
+        async function sendOrder() {
+            if (cart.length === 0) return;
+
+            const btn = document.getElementById('btn-send');
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Gönderiliyor...';
+            btn.disabled = true;
+
+            const payload = {
+                tableId: selectedTableId, // Dinamik ID gidiyor!
+                items: cart.map(c => ({
+                    productId: c.productId,
+                    quantity: c.quantity,
+                    unitPrice: 0 // Backend artık bunu kendisi buluyor, 0 göndermemiz sorun değil
+                }))
+            };
+
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("✅ Sipariş mutfağa iletildi!");
+                    cart = [];
+                    goBackToTables(); 
+                } else {
+                    alert("❌ Hata oluştu! Lütfen garsona haber verin.");
+                    btn.disabled = false;
+                    updateCartButton();
+                }
+            } catch (err) {
+                alert("Bağlantı hatası!");
+                btn.disabled = false;
+            }
+        }
+    </script>
+    <script>
+        // --- ZOOM ENGELLEYİCİ KOD ---
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function (event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 250) {
+                event.preventDefault(); 
+            }
+            lastTouchEnd = now;
+        }, false);
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,624 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <title>Yönetim Paneli - Adisyon Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <style>
+        .blur-content {
+            filter: blur(8px);
+            pointer-events: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen relative">
+
+    <div id="pin-lock-screen" class="fixed inset-0 bg-gray-900 z-[100] flex flex-col items-center justify-center text-white transition-opacity duration-500">
+        <div class="mb-8 text-center">
+            <i class="fa-solid fa-lock text-6xl text-yellow-500 mb-4"></i>
+            <h2 class="text-2xl font-bold">Yönetici Girişi</h2>
+            <p class="text-gray-400 text-sm mt-2">Devam etmek için PIN giriniz</p>
+        </div>
+
+        <div class="flex gap-4 mb-8" id="pin-display">
+            <div class="w-4 h-4 rounded-full bg-gray-700 border border-gray-500 transition-all"></div>
+            <div class="w-4 h-4 rounded-full bg-gray-700 border border-gray-500 transition-all"></div>
+            <div class="w-4 h-4 rounded-full bg-gray-700 border border-gray-500 transition-all"></div>
+            <div class="w-4 h-4 rounded-full bg-gray-700 border border-gray-500 transition-all"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 w-64">
+            <button onclick="enterDigit(1)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">1</button>
+            <button onclick="enterDigit(2)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">2</button>
+            <button onclick="enterDigit(3)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">3</button>
+            <button onclick="enterDigit(4)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">4</button>
+            <button onclick="enterDigit(5)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">5</button>
+            <button onclick="enterDigit(6)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">6</button>
+            <button onclick="enterDigit(7)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">7</button>
+            <button onclick="enterDigit(8)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">8</button>
+            <button onclick="enterDigit(9)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">9</button>
+            <button onclick="window.location.href='/kasa.html'" class="h-16 bg-red-900 rounded-full text-xl font-bold hover:bg-red-800 active:scale-95 transition flex items-center justify-center"><i class="fa-solid fa-arrow-left"></i></button>
+            <button onclick="enterDigit(0)" class="h-16 bg-gray-800 rounded-full text-2xl font-bold hover:bg-gray-700 active:scale-95 transition">0</button>
+            <button onclick="clearPin()" class="h-16 bg-yellow-700 rounded-full text-xl font-bold hover:bg-yellow-600 active:scale-95 transition flex items-center justify-center"><i class="fa-solid fa-delete-left"></i></button>
+        </div>
+        <p id="pin-error" class="text-red-500 mt-4 font-bold h-6"></p>
+    </div>
+
+    <div id="main-content" class="blur-content h-screen flex flex-col">
+        <nav class="bg-gray-900 text-white p-4 shadow-lg flex justify-between items-center sticky top-0 z-40">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-utensils text-yellow-500 text-2xl"></i>
+                <h1 class="text-xl font-bold tracking-wide">Kafe Yönetim Paneli</h1>
+            </div>
+            <div class="flex gap-2">
+                <a href="/kasa.html" class="bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded text-sm transition flex items-center gap-2">
+                    <i class="fa-solid fa-desktop"></i> Kasa
+                </a>
+            </div>
+        </nav>
+
+        <div class="container mx-auto p-6 flex-1 overflow-y-auto">
+
+            <div class="flex space-x-4 mb-6 border-b border-gray-300 pb-2 overflow-x-auto">
+                <button onclick="switchTab('products')" id="tab-products" class="px-6 py-2 font-bold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition whitespace-nowrap">
+                    <i class="fa-solid fa-burger mr-2"></i>Ürünler
+                </button>
+                <button onclick="switchTab('categories')" id="tab-categories" class="px-6 py-2 font-bold text-gray-500 hover:text-blue-500 focus:outline-none transition whitespace-nowrap">
+                    <i class="fa-solid fa-list mr-2"></i>Kategoriler
+                </button>
+                <button onclick="switchTab('tables')" id="tab-tables" class="px-6 py-2 font-bold text-gray-500 hover:text-blue-500 focus:outline-none transition whitespace-nowrap">
+                    <i class="fa-solid fa-chair mr-2"></i>Masalar
+                </button>
+                <button onclick="switchTab('orders')" id="tab-orders" class="px-6 py-2 font-bold text-gray-500 hover:text-green-600 focus:outline-none transition whitespace-nowrap">
+                    <i class="fa-solid fa-clock-rotate-left mr-2"></i>Sipariş Geçmişi
+                </button>
+                <button onclick="switchTab('logs')" id="tab-logs" class="px-6 py-2 font-bold text-gray-500 hover:text-red-600 focus:outline-none transition whitespace-nowrap">
+                    <i class="fa-solid fa-shield mr-2"></i>Güvenlik
+                </button>
+                <button onclick="switchTab('users')" id="tab-users" class="px-6 py-2 font-bold text-gray-500 hover:text-blue-500 focus:outline-none transition whitespace-nowrap">
+                    <i class="fa-solid fa-users-gear mr-2"></i>Personel
+                </button>
+                <button onclick="switchTab('settings')" id="tab-settings" class="px-6 py-2 font-bold text-gray-500 hover:text-gray-800 focus:outline-none transition whitespace-nowrap ml-auto">
+                    <i class="fa-solid fa-gear mr-2"></i>Ayarlar
+                </button>
+            </div>
+
+            <div id="section-products">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Menü Listesi</h2>
+                    <button onclick="openProductModal()" class="bg-green-600 hover:bg-green-700 text-white px-5 py-2 rounded shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Yeni Ürün Ekle
+                    </button>
+                </div>
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full leading-normal">
+                        <thead>
+                            <tr class="bg-gray-800 text-white">
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Ürün Adı</th>
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Kategori</th>
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Fiyat</th>
+                                <th class="px-5 py-3 text-center text-sm font-semibold">Durum</th>
+                                <th class="px-5 py-3 text-right text-sm font-semibold">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="product-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="section-categories" class="hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Kategori Listesi</h2>
+                    <button onclick="openCategoryModal()" class="bg-orange-600 hover:bg-orange-700 text-white px-5 py-2 rounded shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Yeni Kategori
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="categories-grid"></div>
+            </div>
+
+            <div id="section-tables" class="hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Masa Düzeni</h2>
+                    <button onclick="openTableModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded shadow transition flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Yeni Masa Ekle
+                    </button>
+                </div>
+                <div class="grid grid-cols-5 gap-6" id="tables-admin-grid"></div>
+            </div>
+
+            <div id="section-orders" class="hidden animate-fade-in">
+                <h2 class="text-2xl font-bold mb-6 text-green-600 flex items-center gap-2 border-b border-gray-700 pb-2">
+                    <i class="fa-solid fa-receipt"></i> Son Sipariş Geçmişi
+                </h2>
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full leading-normal">
+                        <thead>
+                            <tr class="bg-green-800 text-white">
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Tarih</th>
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Masa</th>
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Özet (Ürünler)</th>
+                                <th class="px-5 py-3 text-center text-sm font-semibold">Ödeme</th>
+                                <th class="px-5 py-3 text-right text-sm font-semibold">Toplam</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-table-body">
+                            <tr><td colspan="5" class="text-center p-4">Yükleniyor...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="section-logs" class="hidden">
+                <h2 class="text-2xl font-bold text-red-700 mb-6 flex items-center gap-2">
+                    <i class="fa-solid fa-user-secret"></i> Şüpheli İşlem Kayıtları (Son 50)
+                </h2>
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full leading-normal">
+                        <thead>
+                            <tr class="bg-red-900 text-white">
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Tarih</th>
+                                <th class="px-5 py-3 text-left text-sm font-semibold">İşlem</th>
+                                <th class="px-5 py-3 text-left text-sm font-semibold">Açıklama</th>
+                                <th class="px-5 py-3 text-right text-sm font-semibold">Silinen Tutar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="section-users" class="hidden">
+                <h2 class="text-2xl font-bold mb-6 text-blue-600 flex items-center gap-2 border-b border-gray-300 pb-2">
+                    <i class="fa-solid fa-users"></i> Personel & Şifre İşlemleri
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-lg h-fit">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4"><i class="fa-solid fa-user-plus"></i> Yeni Personel Ekle</h3>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs text-gray-500 font-bold mb-1">Personel Adı</label>
+                                <input type="text" id="new-user-name" placeholder="Örn: Ahmet Yılmaz" class="w-full bg-white border border-gray-300 rounded p-3 text-gray-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs text-gray-500 font-bold mb-1">PIN Kodu (Şifre)</label>
+                                <input type="number" id="new-user-pin" placeholder="Örn: 1905" oninput="if(this.value.length > 4) this.value = this.value.slice(0, 4);" class="w-full bg-white border border-gray-300 rounded p-3 text-gray-800 font-mono text-lg tracking-widest focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                                <p class="text-xs text-gray-500 mt-1">* Tam 4 haneli olmalıdır.</p>
+                            </div>
+
+                            <button onclick="addUser()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg shadow-md transition transform active:scale-95 mt-2">
+                                KAYDET
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-lg">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4"><i class="fa-solid fa-list-ul"></i> Kayıtlı Personeller</h3>
+                        <div class="overflow-y-auto max-h-[500px] custom-scrollbar">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-gray-100 text-gray-600 text-sm border-b border-gray-200">
+                                        <th class="p-3 rounded-tl-lg">Adı Soyadı</th>
+                                        <th class="p-3">PIN</th>
+                                        <th class="p-3 text-right rounded-tr-lg">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body" class="text-sm text-gray-700">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="section-settings" class="hidden">
+                <div class="max-w-md mx-auto bg-white p-8 rounded-lg shadow-lg border border-gray-200 mt-10">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6 border-b pb-2">
+                        <i class="fa-solid fa-key text-yellow-500 mr-2"></i> Şifre Değiştir
+                    </h2>
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-bold mb-2">Yeni Şifre (4 Hane)</label>
+                        <input type="number" id="new-pin-input" class="w-full border rounded px-3 py-2 text-xl tracking-widest text-center" placeholder="****" maxlength="4">
+                    </div>
+                    <button onclick="changeAdminPin()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 rounded transition shadow">
+                        Şifreyi Güncelle
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="product-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg shadow-xl w-96 p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4" id="p-modal-title">Ürün Ekle</h3>
+                <form id="product-form" onsubmit="saveProduct(event)">
+                    <input type="hidden" id="p-id">
+                    <div class="mb-4"> <label class="block text-gray-700 text-sm font-bold mb-2">Ürün Adı</label> <input type="text" id="p-name" class="w-full border rounded px-3 py-2" required> </div>
+                    <div class="mb-4"> <label class="block text-gray-700 text-sm font-bold mb-2">Fiyat (₺)</label> <input type="number" step="0.5" id="p-price" class="w-full border rounded px-3 py-2" required> </div>
+                    <div class="mb-4"> <label class="block text-gray-700 text-sm font-bold mb-2">Kategori</label> <select id="p-category" class="w-full border rounded px-3 py-2 bg-white" required></select> </div>
+                    <div class="mb-6 flex items-center"> <input type="checkbox" id="p-active" class="w-5 h-5"> <label class="ml-2 text-gray-700 font-bold">Satışta</label> </div>
+                    <div class="flex justify-end gap-2"> <button type="button" onclick="document.getElementById('product-modal').classList.add('hidden')" class="bg-gray-300 px-4 py-2 rounded">İptal</button> <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Kaydet</button> </div>
+                </form>
+            </div>
+        </div>
+        <div id="category-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50"> <div class="bg-white rounded-lg shadow-xl w-80 p-6"> <h3 class="text-xl font-bold text-orange-800 mb-4" id="c-modal-title">Kategori Ekle</h3> <form onsubmit="saveCategory(event)"> <input type="hidden" id="c-id"> <div class="mb-4"> <label class="block text-gray-700 text-sm font-bold mb-2">Kategori Adı</label> <input type="text" id="c-name" class="w-full border rounded px-3 py-2" required> </div> <div class="flex justify-end gap-2"> <button type="button" onclick="document.getElementById('category-modal').classList.add('hidden')" class="bg-gray-300 px-4 py-2 rounded">İptal</button> <button type="submit" class="bg-orange-600 text-white px-4 py-2 rounded hover:bg-orange-700">Kaydet</button> </div> </form> </div> </div>
+        <div id="table-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50"> <div class="bg-white rounded-lg shadow-xl w-80 p-6"> <h3 class="text-xl font-bold text-indigo-800 mb-4" id="t-modal-title">Masa Ekle</h3> <form onsubmit="saveTable(event)"> <input type="hidden" id="t-id"> <div class="mb-4"> <label class="block text-gray-700 text-sm font-bold mb-2">Masa Adı</label> <input type="text" id="t-name" class="w-full border rounded px-3 py-2" required> </div> <div class="flex justify-end gap-2"> <button type="button" onclick="document.getElementById('table-modal').classList.add('hidden')" class="bg-gray-300 px-4 py-2 rounded">İptal</button> <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">Kaydet</button> </div> </form> </div> </div>
+
+        <script>
+            // --- GÜVENLİK PIN SİSTEMİ (GÜNCELLENDİ) ---
+
+            // 1. MASTER KEY: Bunu sadece sen biliyorsun, koddan değiştirebilirsin.
+            const MASTER_PIN = "6369";
+
+            // 2. KULLANICI ŞİFRESİ: Tarayıcı hafızasından okunur, yoksa varsayılan 1234'tür.
+            let userPin = localStorage.getItem("admin_pin") || "1234";
+
+            let currentPin = "";
+
+            function enterDigit(digit) {
+                if (currentPin.length < 4) {
+                    currentPin += digit;
+                    updatePinDisplay();
+                    if (currentPin.length === 4) checkPin();
+                }
+            }
+
+            function clearPin() {
+                currentPin = "";
+                updatePinDisplay();
+                document.getElementById('pin-error').innerText = "";
+            }
+
+            function updatePinDisplay() {
+                const dots = document.querySelectorAll('#pin-display div');
+                dots.forEach((dot, index) => {
+                    if (index < currentPin.length) {
+                        dot.classList.add('bg-yellow-500', 'border-yellow-500');
+                        dot.classList.remove('bg-gray-700', 'border-gray-500');
+                    } else {
+                        dot.classList.remove('bg-yellow-500', 'border-yellow-500');
+                        dot.classList.add('bg-gray-700', 'border-gray-500');
+                    }
+                });
+            }
+            // --- GÜNCELLENMİŞ GİRİŞ KONTROLÜ ---
+            async function checkPin() {
+                // MASTER KEY (Acil durumlar için sabit kalsın)
+                if (currentPin === "6369") {
+                    unlockScreen();
+                    return;
+                }
+
+                try {
+                    // Şifreyi sunucuya sor (UsersController > Verify)
+                    const res = await fetch('/api/users/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(currentPin)
+                    });
+
+                    if (res.ok) {
+                        const user = await res.json();
+                        // Sadece Admin yetkisi olan girebilsin
+                        if (user.role === 'Admin') {
+                            unlockScreen();
+                        } else {
+                            showError("Yetkisiz Kullanıcı! Sadece Yönetici girebilir.");
+                        }
+                    } else {
+                        showError("Hatalı Şifre!");
+                    }
+                } catch (err) {
+                    showError("Sunucu Hatası!");
+                }
+            }
+
+            function unlockScreen() {
+                const lockScreen = document.getElementById('pin-lock-screen');
+                const mainContent = document.getElementById('main-content');
+                lockScreen.style.opacity = '0';
+                setTimeout(() => {
+                    lockScreen.classList.add('hidden');
+                    mainContent.classList.remove('blur-content');
+                }, 500);
+            }
+
+            function showError(msg) {
+                document.getElementById('pin-error').innerText = msg;
+                currentPin = "";
+                setTimeout(() => {
+                    updatePinDisplay();
+                    document.getElementById('pin-error').innerText = "";
+                }, 1000);
+            }
+
+            // --- GÜNCELLENMİŞ ŞİFRE DEĞİŞTİRME ---
+            async function changeAdminPin() {
+                const newPin = document.getElementById('new-pin-input').value;
+
+                if (newPin.length !== 4) {
+                    alert("Şifre 4 haneli olmalıdır!");
+                    return;
+                }
+
+                try {
+                    // Veritabanındaki Admin şifresini güncelle
+                    const res = await fetch('/api/users/change-admin-pin', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(newPin)
+                    });
+
+                    if (res.ok) {
+                        alert("Şifre başarıyla güncellendi! ✅\nHem giriş hem de silme işlemleri için yeni şifreyi kullanabilirsiniz.");
+                        document.getElementById('new-pin-input').value = "";
+
+                        // Eğer kullanıcılar sekmesi açıksa orayı da yenile ki tabloda değiştiğini gör
+                        if (!document.getElementById('section-users').classList.contains('hidden')) {
+                            loadUsers();
+                        }
+                    } else {
+                        alert("Hata oluştu.");
+                    }
+                } catch (err) {
+                    alert("Sunucuya ulaşılamadı.");
+                }
+            }
+
+            function switchTab(tabName) {
+                // 1. Tüm bölümleri GİZLE ve buton stillerini sıfırla
+                const allTabs = ['products', 'categories', 'tables', 'orders', 'logs', 'users', 'settings'];
+
+                allTabs.forEach(t => {
+                    // Bölümü gizle
+                    const section = document.getElementById(`section-${t}`);
+                    if (section) section.classList.add('hidden');
+
+                    // Buton rengini gri yap
+                    const btn = document.getElementById(`tab-${t}`);
+                    if (btn) {
+                        btn.className = "px-6 py-2 font-bold text-gray-500 hover:text-gray-700 focus:outline-none transition whitespace-nowrap flex items-center gap-2";
+                    }
+                });
+
+                // 2. Seçilen bölümü GÖSTER
+                const activeSection = document.getElementById(`section-${tabName}`);
+                if (activeSection) activeSection.classList.remove('hidden');
+
+                // 3. Seçilen butonu RENKLENDİR ve VERİYİ YÜKLE
+                const activeBtn = document.getElementById(`tab-${tabName}`);
+                if (activeBtn) {
+                    // Ortak stil
+                    activeBtn.classList.remove('text-gray-500');
+                    activeBtn.classList.add('border-b-2');
+
+                    // Sekmeye özel renkler ve yüklemeler
+                    if (tabName === 'orders') {
+                        activeBtn.classList.add('text-green-600', 'border-green-600');
+                        loadOrderHistory(); // <--- KRİTİK NOKTA: Veriyi çeken fonksiyon
+                    }
+                    else if (tabName === 'logs') {
+                        activeBtn.classList.add('text-red-600', 'border-red-600');
+                        loadLogs();
+                    }
+                    else if (tabName === 'users') {
+                        activeBtn.classList.add('text-blue-600', 'border-blue-600');
+                        loadUsers();
+                    }
+                    else if (tabName === 'settings') {
+                        activeBtn.classList.add('text-gray-800', 'border-gray-800');
+                    }
+                    else {
+                        // Products, Categories, Tables (Mavi)
+                        activeBtn.classList.add('text-blue-600', 'border-blue-600');
+                        if (tabName === 'products') { loadProducts(); loadCategories(); }
+                        if (tabName === 'categories') loadCategoriesGrid();
+                        if (tabName === 'tables') loadTables();
+                    }
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', () => {
+                switchTab('products');
+            });
+
+            // --- DİĞER FONKSİYONLAR (AYNI) ---
+            async function loadProducts() { /* ... Mevcut kodlar ... */
+                const tbody = document.getElementById('product-table-body');
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center p-4">Yükleniyor...</td></tr>';
+                try {
+                    const res = await fetch('/api/products/admin-list');
+                    const products = await res.json();
+                    tbody.innerHTML = '';
+                    products.forEach(p => {
+                        const status = p.isActive
+                            ? '<span class="px-2 py-1 text-green-700 bg-green-100 rounded text-xs">Satışta</span>'
+                            : '<span class="px-2 py-1 text-red-700 bg-red-100 rounded text-xs">Stok Yok</span>';
+                        tbody.innerHTML += `
+                                    <tr class="border-b hover:bg-gray-50">
+                                        <td class="px-5 py-3 font-medium text-sm">${p.name}</td>
+                                        <td class="px-5 py-3 text-sm text-gray-600">${p.category ? p.category.name : '-'}</td>
+                                        <td class="px-5 py-3 font-bold text-sm">${p.price} ₺</td>
+                                        <td class="px-5 py-3 text-center">${status}</td>
+                                        <td class="px-5 py-3 text-right">
+                                            <button onclick="editProduct(${p.id}, '${p.name}', ${p.price}, ${p.categoryId}, ${p.isActive})" class="text-blue-600 mr-2"><i class="fa-solid fa-pen"></i></button>
+                                            <button onclick="deleteProduct(${p.id})" class="text-red-600"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>`;
+                    });
+                } catch (e) { }
+            }
+            function openProductModal() { document.getElementById('product-form').reset(); document.getElementById('p-id').value = ''; document.getElementById('p-active').checked = true; document.getElementById('product-modal').classList.remove('hidden'); }
+            window.editProduct = (id, name, price, catId, isActive) => { document.getElementById('p-id').value = id; document.getElementById('p-name').value = name; document.getElementById('p-price').value = price; document.getElementById('p-category').value = catId; document.getElementById('p-active').checked = isActive; document.getElementById('product-modal').classList.remove('hidden'); }
+            async function saveProduct(e) { e.preventDefault(); const id = document.getElementById('p-id').value; const data = { id: id ? parseInt(id) : 0, name: document.getElementById('p-name').value, price: parseFloat(document.getElementById('p-price').value), categoryId: parseInt(document.getElementById('p-category').value), isActive: document.getElementById('p-active').checked }; const method = id ? 'PUT' : 'POST'; const url = id ? `/api/products/${id}` : '/api/products'; await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(id ? data : (({ id, ...r }) => r)(data)) }); document.getElementById('product-modal').classList.add('hidden'); loadProducts(); }
+            window.deleteProduct = async (id) => { if (confirm("Silmek istiyor musunuz?")) { await fetch(`/api/products/${id}`, { method: 'DELETE' }); loadProducts(); } }
+            async function loadCategoriesGrid() { const grid = document.getElementById('categories-grid'); grid.innerHTML = 'Yükleniyor...'; try { const res = await fetch('/api/categories'); const cats = await res.json(); grid.innerHTML = ''; cats.forEach(c => { grid.innerHTML += `<div class="bg-white p-4 rounded shadow border flex justify-between items-center group"> <span class="font-bold text-gray-700">${c.name}</span> <div class="opacity-0 group-hover:opacity-100 transition"> <button onclick="editCategory(${c.id}, '${c.name}')" class="text-blue-500 mr-2"><i class="fa-solid fa-pen"></i></button> <button onclick="deleteCategory(${c.id})" class="text-red-500"><i class="fa-solid fa-trash"></i></button> </div> </div>`; }); } catch (e) { } }
+            async function loadCategories() { const res = await fetch('/api/categories'); const cats = await res.json(); const sel = document.getElementById('p-category'); sel.innerHTML = ''; cats.forEach(c => sel.innerHTML += `<option value="${c.id}">${c.name}</option>`); }
+            function openCategoryModal() { document.getElementById('c-id').value = ''; document.getElementById('c-name').value = ''; document.getElementById('c-modal-title').innerText = "Kategori Ekle"; document.getElementById('category-modal').classList.remove('hidden'); }
+            window.editCategory = (id, name) => { document.getElementById('c-id').value = id; document.getElementById('c-name').value = name; document.getElementById('c-modal-title').innerText = "Kategori Düzenle"; document.getElementById('category-modal').classList.remove('hidden'); }
+            async function saveCategory(e) { e.preventDefault(); const id = document.getElementById('c-id').value; const data = { id: id ? parseInt(id) : 0, name: document.getElementById('c-name').value }; const method = id ? 'PUT' : 'POST'; const url = id ? `/api/categories/${id}` : '/api/categories'; await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }); document.getElementById('category-modal').classList.add('hidden'); loadCategoriesGrid(); }
+            window.deleteCategory = async (id) => { if (!confirm("Kategoriyi silmek istiyor musunuz?")) return; const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' }); if (res.ok) loadCategoriesGrid(); else alert("Hata: Bu kategoride ürünler olabilir! Önce ürünleri temizleyin."); }
+            async function loadTables() { const grid = document.getElementById('tables-admin-grid'); grid.innerHTML = 'Yükleniyor...'; try { const res = await fetch('/api/tables'); const tables = await res.json(); grid.innerHTML = ''; tables.forEach(t => { grid.innerHTML += `<div class="bg-white p-4 rounded shadow border flex flex-col justify-between h-32 relative"> <h3 class="text-lg font-bold text-center mt-2">${t.tableName}</h3> <div class="flex justify-center gap-3 mt-4"> <button onclick="editTable(${t.id}, '${t.tableName}')" class="text-blue-500 hover:bg-blue-100 p-2 rounded"><i class="fa-solid fa-pen"></i></button> <button onclick="deleteTable(${t.id})" class="text-red-500 hover:bg-red-100 p-2 rounded"><i class="fa-solid fa-trash"></i></button> </div> ${t.isOccupied ? '<span class="absolute top-2 right-2 w-3 h-3 bg-red-500 rounded-full" title="Dolu"></span>' : ''} </div>`; }); } catch (e) { } }
+            function openTableModal() { document.getElementById('t-id').value = ''; document.getElementById('t-name').value = ''; document.getElementById('table-modal').classList.remove('hidden'); }
+            window.editTable = (id, name) => { document.getElementById('t-id').value = id; document.getElementById('t-name').value = name; document.getElementById('table-modal').classList.remove('hidden'); }
+            async function saveTable(e) { e.preventDefault(); const id = document.getElementById('t-id').value; const table = { id: id ? parseInt(id) : 0, tableName: document.getElementById('t-name').value }; const method = id ? 'PUT' : 'POST'; const url = id ? `/api/tables/${id}` : '/api/tables'; await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(table) }); document.getElementById('table-modal').classList.add('hidden'); loadTables(); }
+            window.deleteTable = async (id) => { if (!confirm("Masayı silmek istiyor musunuz?")) return; const res = await fetch(`/api/tables/${id}`, { method: 'DELETE' }); if (res.ok) loadTables(); else alert("Dolu masa silinemez!"); }
+
+            async function loadLogs() {
+                const tbody = document.getElementById('logs-table-body');
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center p-4">Yükleniyor...</td></tr>';
+                try {
+                    const res = await fetch('/api/reports/logs');
+                    const logs = await res.json();
+                    tbody.innerHTML = '';
+                    logs.forEach(l => {
+                        const dateStr = new Date(l.date).toLocaleString('tr-TR');
+                        tbody.innerHTML += `
+                                    <tr class="border-b hover:bg-red-50">
+                                        <td class="px-5 py-3 text-sm text-gray-600">${dateStr}</td>
+                                        <td class="px-5 py-3 text-sm font-bold text-red-600">${l.actionType}</td>
+                                        <td class="px-5 py-3 text-sm text-gray-800">${l.description}</td>
+                                        <td class="px-5 py-3 text-right text-sm font-bold text-gray-800">${l.amount > 0 ? l.amount + ' ₺' : '-'}</td>
+                                    </tr>`;
+                    });
+                } catch (e) { }
+            }
+            // 1. Personelleri Listele (AYDINLIK TEMA UYUMLU)
+            async function loadUsers() {
+                try {
+                    const res = await fetch('/api/users');
+                    const users = await res.json();
+
+                    const tbody = document.getElementById('users-table-body');
+                    tbody.innerHTML = "";
+
+                    users.forEach(user => {
+                        // Admin silinemez kontrolü
+                        const deleteBtn = user.role === 'Admin' && user.name === 'Yönetici'
+                            ? '<span class="text-gray-400 text-xs italic">Silinemez</span>'
+                            : `<button onclick="deleteUser(${user.id})" class="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white px-3 py-1 rounded text-xs transition border border-red-200"><i class="fa-solid fa-trash"></i> Sil</button>`;
+
+                        tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 hover:bg-blue-50 transition">
+                        <td class="p-3 text-gray-800 font-medium">${user.name}</td>
+                        <td class="p-3 font-mono text-blue-600 font-bold tracking-wider">****</td>
+                        <td class="p-3 text-right">
+                            ${deleteBtn}
+                        </td>
+                    </tr>
+                `;
+                    });
+                } catch (error) {
+                    console.error("Kullanıcılar yüklenemedi", error);
+                }
+            }
+
+            // 2. Yeni Personel Ekle
+            async function addUser() {
+                const name = document.getElementById('new-user-name').value;
+                const pin = document.getElementById('new-user-pin').value;
+
+                // KONTROLLER
+                if (!name || !pin) return alert("Lütfen isim ve şifre girin!");
+                if (pin.length !== 4) return alert("Şifre tam 4 haneli olmalıdır!");
+
+                try {
+                    // Role seçimi kalktığı için herkese otomatik 'Personel' diyoruz.
+                    // Backend bunu beklediği için göndermek zorundayız.
+                    const res = await fetch('/api/users', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, pinCode: pin, role: "Personel" })
+                    });
+
+                    if (res.ok) {
+                        alert("Personel başarıyla eklendi! ✅");
+                        document.getElementById('new-user-name').value = "";
+                        document.getElementById('new-user-pin').value = "";
+                        loadUsers(); // Listeyi yenile
+                    } else {
+                        alert("Hata: " + await res.text());
+                    }
+                } catch (error) {
+                    alert("Sunucu hatası!");
+                }
+            }
+
+            // 3. Personel Sil
+            async function deleteUser(id) {
+                if (!confirm("Bu personeli silmek istediğinize emin misiniz?\nArtık sisteme giriş yapamayacak.")) return;
+
+                try {
+                    const res = await fetch(`/api/users/${id}`, { method: 'DELETE' });
+                    if (res.ok) {
+                        loadUsers();
+                    } else {
+                        alert("Silinemedi.");
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+            }
+
+            // Sayfa açıldığında veya tab değiştiğinde çalışması için
+            // Mevcut 'showSection' fonksiyonunun içine 'if (sectionId === "users-section") loadUsers();' ekleyebilirsin.
+            // Veya manuel olarak çağırmak için:
+            document.addEventListener('DOMContentLoaded', () => {
+                // Mevcut yüklemeler...
+                // loadReports(); vs...
+
+                // Eğer varsa kullanıcıları da yükle
+                if (document.getElementById('users-section')) loadUsers();
+            });
+
+            // --- SİPARİŞ GEÇMİŞİ FONKSİYONU ---
+            async function loadOrderHistory() {
+                const tbody = document.getElementById('orders-table-body');
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center p-4">Yükleniyor...</td></tr>';
+
+                try {
+                    const res = await fetch('/api/orders/history');
+                    const orders = await res.json();
+
+                    tbody.innerHTML = "";
+
+                    if (orders.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" class="text-center p-4 text-gray-500">Henüz kapanmış sipariş yok.</td></tr>';
+                        return;
+                    }
+
+                    orders.forEach(order => {
+                        // Tarihi formatla
+                        const dateStr = new Date(order.date).toLocaleString('tr-TR');
+
+                        // Ürünleri virgülle birleştir
+                        const itemsStr = order.items.join(", ");
+
+                        // Ödeme detayını hazırla (Nakit/Kart)
+                        let paymentDetail = "";
+                        if (order.cash > 0) paymentDetail += `<span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded mr-1">Nakit: ${order.cash}₺</span>`;
+                        if (order.card > 0) paymentDetail += `<span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Kart: ${order.card}₺</span>`;
+
+                        tbody.innerHTML += `
+                            <tr class="border-b hover:bg-green-50 transition">
+                                <td class="px-5 py-3 text-sm text-gray-600 font-mono">${dateStr}</td>
+                                <td class="px-5 py-3 text-sm font-bold text-gray-800">${order.tableName}</td>
+                                <td class="px-5 py-3 text-sm text-gray-500 italic truncate max-w-xs" title="${itemsStr}">${itemsStr}</td>
+                                <td class="px-5 py-3 text-center">${paymentDetail}</td>
+                                <td class="px-5 py-3 text-right text-sm font-bold text-green-700">${order.total} ₺</td>
+                            </tr>
+                        `;
+                    });
+
+                } catch (error) {
+                    console.error(error);
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-red-500">Hata oluştu.</td></tr>';
+                }
+            }
+        </script>
+</body>
+</html>
